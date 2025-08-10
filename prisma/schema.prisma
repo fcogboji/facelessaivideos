@@ -1,0 +1,88 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                String   @id @default(cuid())
+  clerkId           String   @unique
+  email             String   @unique
+  firstName         String?
+  lastName          String?
+  imageUrl          String?
+  subscriptionId    String?  @unique
+  customerId        String?  @unique
+  subscriptionTier  String?  @default("free") // free, pro, premium
+  role              String   @default("user") // user, admin
+  creditsUsed       Int      @default(0)
+  creditsLimit      Int      @default(10) // 10 for free, more for paid plans
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  videos            Video[]
+  subscription      Subscription?
+
+  @@map("users")
+}
+
+model Subscription {
+  id                String    @id @default(cuid())
+  userId            String    @unique
+  stripeSubscriptionId String @unique
+  stripePriceId     String
+  stripeCurrentPeriodEnd DateTime?
+  stripeCustomerId  String
+  status            String
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  user              User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("subscriptions")
+}
+
+model Video {
+  id                String    @id @default(cuid())
+  userId            String
+  title             String
+  script            String?
+  prompt            String
+  style             String    @default("realistic")
+  voice             String    @default("Adam")
+  backgroundMusic   String    @default("Ghost Arpeggios")
+  status            String    @default("generating") // generating, completed, failed
+  videoUrl          String?
+  thumbnailUrl      String?
+  duration          Int?      // in seconds
+  creditsUsed       Int       @default(1)
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  user              User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("videos")
+}
+
+model Template {
+  id                String    @id @default(cuid())
+  name              String    @unique
+  description       String
+  category          String    // horror, historical, educational, etc.
+  promptTemplate    String
+  thumbnailUrl      String?
+  isActive          Boolean   @default(true)
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  @@map("templates")
+}
